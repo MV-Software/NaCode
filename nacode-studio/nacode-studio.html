@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NACODE Studio v1.4.0 — NAGON</title>
+  <script src="../nacode-core.js"></script>
+  <style>
+    :root {
+      --bg: #F8F7F4;
+      --surface: #EFECE6;
+      --elevated: #FFFFFF;
+      --text: #1A1D21;
+      --muted: #4A515B;
+      --border: #D5D2CA;
+      --strong: #1A1D21;
+      --primary: #2A7B76;
+      --signal: #D95D39;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    [data-theme="dark"] {
+      --bg: #14171A;
+      --surface: #1D2126;
+      --elevated: #22272D;
+      --text: #F0EFEA;
+      --muted: #9BA3AE;
+      --border: #2E343C;
+      --strong: #F0EFEA;
+      --primary: #3A9E98;
+      --signal: #E06D4B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.9rem;
+      border-bottom: 1px solid var(--strong);
+      background: var(--bg);
+    }
+    .brand {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .brand-mark { width: 8px; height: 8px; background: var(--primary); display: inline-block; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+    .btn, select {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      padding: 0.35rem 0.6rem;
+      border: 1px solid var(--strong);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      min-height: 32px;
+    }
+    .btn:hover, .btn.is-active { background: var(--primary); border-color: var(--primary); color: #FFF; }
+    .btn-solid { background: var(--text); color: var(--bg); }
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+    }
+    @media (max-width: 860px) {
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    }
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+    }
+    .pane-editor { border-right: 1px solid var(--strong); }
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.4rem 0.8rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .view-tabs { display: flex; gap: 0.25rem; }
+    .tab-btn {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tab-btn.is-active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    textarea {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      resize: none;
+      padding: 1rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      line-height: 1.6;
+      outline: none;
+      tab-size: 2;
+    }
+    .lint-bar {
+      padding: 0.45rem 0.85rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+    .lint-ok { color: var(--primary); }
+    .lint-err { color: var(--signal); cursor: pointer; display: block; padding: 0.15rem 0; }
+    .lint-err:hover { text-decoration: underline; }
+    .preview-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.75rem 1.5rem;
+      background: var(--bg);
+    }
+    .preview-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+    .preview-inner h1 { font-size: 2rem; line-height: 1.18; letter-spacing: -0.025em; margin-bottom: 0.85rem; }
+    .preview-inner h1 + h2 { margin-top: 0.3rem; padding-top: 0; border-top: 0; font-size: 1.15rem; font-weight: 400; color: var(--muted); }
+    .preview-inner h1 + h2::before { display: none; }
+    .preview-inner .lead { font-size: 1.12rem; color: var(--text); padding-bottom: 1.25rem; margin-bottom: 1.75rem; border-bottom: 1px solid var(--strong); }
+    .preview-inner h2 { position: relative; font-size: 1.32rem; margin: 2.35rem 0 0.8rem; padding-top: 1.1rem; border-top: 1px solid var(--border); }
+    .preview-inner h2::before { content: ""; position: absolute; top: -1px; left: 0; width: 2.25rem; height: 2px; background: var(--primary); }
+    .preview-inner p { margin-bottom: 1.15rem; color: var(--muted); }
+    .preview-inner a { color: var(--primary); }
+    .preview-inner ul, .preview-inner ol { margin-bottom: 1.35rem; padding-left: 1.35rem; }
+    .preview-inner li { margin-bottom: 0.4rem; }
+    .preview-inner .nacode-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0 1.5rem; }
+    .preview-inner .nacode-action { display: inline-flex; gap: 0.4rem; font-family: var(--mono); font-size: 0.82rem; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 0.4rem 0.8rem; }
+    .preview-inner .nacode-action::after { content: "->"; color: var(--primary); }
+    .preview-inner .nacode-checklist { list-style: none; padding-left: 0; border-top: 1px solid var(--border); }
+    .preview-inner .nacode-checklist li { padding: 0.5rem 0; border-bottom: 1px solid var(--border); margin: 0; }
+    .preview-inner .nacode-checklist label { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
+    .preview-inner .nacode-checklist li.is-done span { text-decoration: line-through; color: var(--muted); }
+    .preview-inner .note, .preview-inner .warn { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--primary); padding: 0.9rem 1.1rem; margin: 1.35rem 0; }
+    .preview-inner .warn { border-left-color: var(--signal); }
+    .preview-inner .table-wrap { overflow-x: auto; margin: 1.5rem 0; border: 1px solid var(--border); }
+    .preview-inner table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .preview-inner th { font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; background: var(--surface); padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--strong); text-align: left; }
+    .preview-inner td { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); }
+    .preview-inner pre { background: var(--surface); border: 1px solid var(--border); padding: 0.95rem 1.1rem; margin: 1.2rem 0 1.6rem; overflow-x: auto; font-family: var(--mono); font-size: 0.84rem; }
+    .preview-inner pre[data-lang]::before { content: attr(data-lang); display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; margin-bottom: 0.65rem; }
+    .preview-inner code { font-family: var(--mono); background: var(--surface); border: 1px solid var(--border); padding: 0.1rem 0.3rem; font-size: 0.86em; }
+    .preview-inner pre code { background: none; border: 0; padding: 0; }
+    .preview-inner hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .preview-inner figure { margin: 1.4rem 0; border: 1px solid var(--border); background: var(--surface); }
+    .preview-inner figure img { display: block; width: 100%; }
+    .preview-inner figcaption { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); padding: 0.55rem 0.8rem; }
+    .slide-box { border: 1px solid var(--strong); background: var(--elevated); padding: 1.5rem; min-height: 360px; display: flex; flex-direction: column; justify-content: space-between; }
+    .slide-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; padding-top: 0.85rem; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem; }
+    dialog { margin: auto; width: min(92vw, 520px); background: var(--elevated); color: var(--text); border: 1px solid var(--strong); padding: 0; }
+    dialog::backdrop { background: rgba(20, 23, 26, 0.7); }
+    .modal-head { padding: 0.75rem 1rem; background: var(--surface); border-bottom: 1px solid var(--strong); display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 0.78rem; font-weight: 700; }
+    .modal-body { padding: 1rem; font-size: 0.88rem; }
+    @media print {
+      .topbar, .pane-editor, .pane-head { display: none !important; }
+      body { height: auto; overflow: visible; background: #FFF !important; color: #1A1D21 !important; }
+      .workspace { display: block; }
+      .preview-scroll { overflow: visible; padding: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      @page { size: A4; margin: 18mm 16mm; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"></span>NACODE STUDIO v1.4</div>
+    <div class="toolbar">
+      <select id="templateSelect" aria-label="Vorlage wählen">
+        <option value="protokoll">Vorlage: Besprechungsprotokoll</option>
+        <option value="checkliste">Vorlage: Server-Checkliste</option>
+        <option value="rezept">Vorlage: Pflanzliches Rezept</option>
+        <option value="spezifikation">Vorlage: Technische Spezifikation</option>
+      </select>
+      <button class="btn" id="btnIncludes">Includes (0)</button>
+      <button class="btn" id="btnTheme">Theme</button>
+      <button class="btn" id="btnSaveNacode">.nacode</button>
+      <button class="btn" id="btnSaveHtml">.html</button>
+      <button class="btn" id="btnSaveJson">.json</button>
+      <button class="btn btn-solid" onclick="window.print()">PDF</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="pane pane-editor">
+      <div class="pane-head">
+        <span>QUELLTEXT (.nacode)</span>
+        <span id="cursorStat">Zeile 1</span>
+      </div>
+      <textarea id="editor" spellcheck="false"></textarea>
+      <div class="lint-bar" id="lintBar"><span class="lint-ok">Syntax fehlerfrei.</span></div>
+    </section>
+
+    <section class="pane">
+      <div class="pane-head">
+        <span>VORSCHAU</span>
+        <div class="view-tabs">
+          <button class="tab-btn is-active" data-mode="doc">Dokument</button>
+          <button class="tab-btn" data-mode="slides">Folien</button>
+        </div>
+      </div>
+      <div class="preview-scroll">
+        <div class="preview-inner" id="preview"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="includeDialog">
+    <div class="modal-head">
+      <span>LOKALE INCLUDE-DATEIEN (_partials)</span>
+      <button class="btn" onclick="document.getElementById('includeDialog').close()">Schließen</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:0.75rem;color:var(--muted);">Hier hinterlegte Dateien lassen sich im Editor per <code>include _datei.nacode</code> live einbinden.</p>
+      <div style="display:flex;gap:0.4rem;margin-bottom:0.6rem;">
+        <input id="incName" placeholder="_hinweis.nacode" style="flex:1;padding:0.45rem;font-family:var(--mono);font-size:0.8rem;border:1px solid var(--strong);background:var(--bg);color:var(--text);">
+        <button class="btn btn-solid" id="btnAddInclude">Speichern</button>
+      </div>
+      <textarea id="incBody" rows="4" placeholder="note Eingebundener Hinweisblock." style="width:100%;border:1px solid var(--border);margin-bottom:0.75rem;"></textarea>
+      <div id="incList" style="font-family:var(--mono);font-size:0.76rem;"></div>
+    </div>
+  </dialog>
+
+  <script>
+    const { parseNacode, escapeHtml } = window.NacodeCore;
+
+    const TEMPLATES = {
+      protokoll: `meta
+  Title: Projekt-Abstimmung NAGON
+  Author: Marco Voigt
+  Version: v1.4.0
+end
+
+var datum = 03.12.2026
+var ort = Simbach am Inn
+
+head Besprechungsprotokoll ({{datum}})
+lead Kurzprotokoll zur Architektur- und Release-Planung in {{ort}}.
+
+action #aufgaben -> Offene Aufgaben
+action #entscheidungen -> Beschlüsse
+
+sub Entscheidungen -> entscheidungen
+item Einziger Parser-Kern (nacode.py & nacode-core.js) als Referenz festgelegt.
+item PWA-Reader mit Offline-Cache und Checklisten-Persistenz freigegeben.
+
+sub Nächste Schritte -> aufgaben
+checked Test-Suite mit 46 Edge-Cases erstellt
+check Release-Paket auf dem Server bereitstellen
+check Dokumentation im CMS verlinken`,
+      checkliste: `meta
+  Title: Server-Wartung & Backup
+  Author: Marco Voigt
+  Version: v1.4.0
+end
+
+var host = srv-01.mv-software.de
+
+head Wartungs-Checkliste: {{host}}
+lead Monatliche Systemprüfung — direkt im Browser abhakbar.
+
+sub Vorbereitung & Sicherung
+checked SSH-Verbindung zu {{host}} geprüft
+check Datenbank-Dump & Nextcloud-Snapshot erstellt
+
+sub Updates & Dienste
+check Systempakete aktualisiert
+check Docker-Container (LibreTranslate, CMS) neu gestartet
+note Nach dem Neustart kurz die Erreichbarkeit unter link(https://mv-software.de, mv-software.de) prüfen.`,
+      rezept: `meta
+  Title: Cremige Pasta ohne Hefeflocken
+  Author: Marco Voigt
+end
+
+var portionen = 2
+
+head Pflanzliche Pasta ({{portionen}} Portionen)
+lead Schnell zubereitet aus Vorratszutaten — komplett laktosefrei.
+
+sub Zutaten
+check 250 g Pasta
+check 200 ml Hafer-Kochcreme
+check 1 EL Speisestärke + 50 ml Wasser
+check 1 TL Senf, Salz, Pfeffer, Muskat
+
+sub Zubereitung
+step Pasta in reichlich Salzwasser al dente kochen.
+step Hafer-Kochcreme mit Senf und Gewürzen erhitzen, angerührte Stärke einrühren und 2 Minuten sämig köcheln.
+step Pasta unterheben und sofort servieren.`,
+      spezifikation: `meta
+  Title: NACODE Sprachspezifikation
+  Author: Marco Voigt
+  Version: v1.4.0
+end
+
+head NACODE v1.4.0 Spezifikation
+lead Deterministische, zeilenbasierte Auszeichnungssprache nach dem NAGON-Minimalismusprinzip.
+
+sub Block-Keywords
+table
+Keyword | Wirkung | Besonderheit
+head / sub | Überschriften h1 / h2 | Automatische ID oder -> wunsch-id
+lead | Einleitungstext | Hervorgehobener Absatz mit Abschlusslinie
+action | Handlungs-Link | Gruppiert aufeinanderfolgende Zeilen
+check / checked | Checkliste | Interaktiv abhakbar
+var | Variable | Nutzung via {{name}}
+end
+
+slide
+sub Code-Beispiel
+code nacode
+  var ziel = Produktion
+  head Deployment: {{ziel}}
+  check Backup abgeschlossen
+end`
+    };
+
+    const editor = document.getElementById('editor');
+    const preview = document.getElementById('preview');
+    const lintBar = document.getElementById('lintBar');
+    let viewMode = 'doc';
+    let slideIndex = 0;
+
+    const includes = JSON.parse(localStorage.getItem('nacode_studio_includes') || '{"_hinweis.nacode":"note Standard-Hinweis aus _hinweis.nacode."}');
+    const saveIncludes = () => {
+      localStorage.setItem('nacode_studio_includes', JSON.stringify(includes));
+      document.getElementById('btnIncludes').textContent = `Includes (${Object.keys(includes).length})`;
+    };
+    saveIncludes();
+
+    function renderBlocks(blocks) {
+      return blocks.map(el => {
+        if (el.type === 'paragraph') return `<p>${el.text}</p>`;
+        if (el.type === 'lead') return `<p class="lead">${el.text}</p>`;
+        if (el.type === 'head') return `<h1 id="${el.id}">${el.text}</h1>`;
+        if (el.type === 'sub') return `<h2 id="${el.id}">${el.text}</h2>`;
+        if (el.type === 'action_group') return `<div class="nacode-actions">${el.items.map(a => `<a class="nacode-action" href="${a.url}">${a.label}</a>`).join('')}</div>`;
+        if (el.type === 'list') {
+          const t = el.ordered ? 'ol' : 'ul';
+          return `<${t}>${el.items.map(i => `<li>${i}</li>`).join('')}</${t}>`;
+        }
+        if (el.type === 'checklist') {
+          return `<ul class="nacode-checklist">${el.items.map(c => `<li class="${c.checked ? 'is-done' : ''}"><label><input type="checkbox" ${c.checked ? 'checked' : ''} onchange="this.closest('li').classList.toggle('is-done', this.checked)"><span>${c.text}</span></label></li>`).join('')}</ul>`;
+        }
+        if (el.type === 'note' || el.type === 'warn') return `<div class="${el.type}">${el.text}</div>`;
+        if (el.type === 'divider' || el.type === 'slide_break') return '<hr>';
+        if (el.type === 'code_block') {
+          const la = el.language ? ` data-lang="${escapeHtml(el.language)}"` : '';
+          return `<pre${la}><code>${escapeHtml(el.code)}</code></pre>`;
+        }
+        if (el.type === 'table') {
+          return `<div class="table-wrap"><table><thead><tr>${el.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${el.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        }
+        if (el.type === 'image') {
+          return `<figure><img src="${el.url}" alt="${el.alt || ''}">${el.caption ? `<figcaption>${el.caption}</figcaption>` : ''}</figure>`;
+        }
+        return '';
+      }).join('\n');
+    }
+
+    function jumpToLine(lineNum) {
+      const lines = editor.value.split('\n');
+      let pos = 0;
+      for (let i = 0; i < Math.min(lineNum - 1, lines.length); i++) pos += lines[i].length + 1;
+      editor.focus();
+      editor.setSelectionRange(pos, pos + (lines[lineNum - 1] || '').length);
+    }
+
+    function update() {
+      const src = editor.value;
+      localStorage.setItem('nacode_studio_draft', src);
+      const { document: doc, errors } = parseNacode(src, {
+        filePath: 'editor.nacode',
+        resolveInclude: (name) => Object.prototype.hasOwnProperty.call(includes, name) ? includes[name] : null
+      });
+
+      if (errors.length) {
+        lintBar.innerHTML = errors.map(e => `<span class="lint-err" onclick="window.jumpToLine(${e.line_num})">[Zeile ${e.line_num}] ${escapeHtml(e.message)}</span>`).join('');
+      } else {
+        lintBar.innerHTML = '<span class="lint-ok">Syntax fehlerfrei.</span>';
+      }
+
+      if (viewMode === 'slides') {
+        const slides = [];
+        let buf = [];
+        for (const el of doc.content) {
+          if ((el.type === 'sub' || el.type === 'slide_break') && buf.length) {
+            slides.push(buf);
+            buf = el.type === 'slide_break' ? [] : [el];
+          } else if (el.type !== 'slide_break') {
+            buf.push(el);
+          }
+        }
+        if (buf.length) slides.push(buf);
+        if (!slides.length) slides.push([]);
+        slideIndex = Math.max(0, Math.min(slideIndex, slides.length - 1));
+        preview.innerHTML = `
+          <div class="slide-box">
+            <div>${renderBlocks(slides[slideIndex])}</div>
+            <div class="slide-controls">
+              <button class="btn" id="prevSlide" ${slideIndex === 0 ? 'disabled' : ''}>&larr; Zurück</button>
+              <span>Folie ${slideIndex + 1} / ${slides.length}</span>
+              <button class="btn" id="nextSlide" ${slideIndex >= slides.length - 1 ? 'disabled' : ''}>Weiter &rarr;</button>
+            </div>
+          </div>`;
+        document.getElementById('prevSlide')?.addEventListener('click', () => { slideIndex--; update(); });
+        document.getElementById('nextSlide')?.addEventListener('click', () => { slideIndex++; update(); });
+      } else {
+        preview.innerHTML = renderBlocks(doc.content);
+      }
+      return doc;
+    }
+
+    window.jumpToLine = jumpToLine;
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    editor.addEventListener('input', update);
+    editor.addEventListener('keyup', () => {
+      const line = editor.value.slice(0, editor.selectionStart).split('\n').length;
+      document.getElementById('cursorStat').textContent = `Zeile ${line}`;
+    });
+
+    document.getElementById('templateSelect').addEventListener('change', (e) => {
+      editor.value = TEMPLATES[e.target.value] || TEMPLATES.protokoll;
+      slideIndex = 0;
+      update();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        viewMode = btn.dataset.mode;
+        update();
+      });
+    });
+
+    const savedTheme = localStorage.getItem('nacode_studio_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('nacode_studio_theme', next);
+    });
+
+    document.getElementById('btnSaveNacode').addEventListener('click', () => downloadFile('dokument.nacode', editor.value, 'text/plain;charset=utf-8'));
+    document.getElementById('btnSaveJson').addEventListener('click', () => downloadFile('dokument.json', JSON.stringify(update(), null, 2), 'application/json;charset=utf-8'));
+    document.getElementById('btnSaveHtml').addEventListener('click', () => {
+      const doc = update();
+      const title = escapeHtml(doc.metadata.title || 'NAGON Dokument');
+      const htmlDoc = `<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1.25rem;line-height:1.7;background:#F8F7F4;color:#1A1D21}.lead{font-size:1.15rem;border-bottom:1px solid #1A1D21;padding-bottom:1rem}h2{border-top:1px solid #D5D2CA;padding-top:1rem;margin-top:2rem}.note,.warn{background:#EFECE6;border-left:3px solid #2A7B76;padding:.9rem 1.1rem;margin:1.2rem 0}.warn{border-left-color:#D95D39}pre,code{font-family:monospace;background:#EFECE6}pre{padding:1rem;overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{border:1px solid #D5D2CA;padding:.5rem .75rem;text-align:left}</style></head><body>${renderBlocks(doc.content)}</body></html>`;
+      downloadFile('dokument.html', htmlDoc, 'text/html;charset=utf-8');
+    });
+
+    function renderIncludeList() {
+      document.getElementById('incList').innerHTML = Object.keys(includes).map(k =>
+        `<div style="display:flex;justify-content:space-between;padding:0.35rem 0;border-bottom:1px solid var(--border);"><span>${escapeHtml(k)}</span><button class="btn" onclick="deleteInclude('${escapeHtml(k)}')">Entfernen</button></div>`
+      ).join('');
+    }
+    window.deleteInclude = (name) => { delete includes[name]; saveIncludes(); renderIncludeList(); update(); };
+    document.getElementById('btnIncludes').addEventListener('click', () => { renderIncludeList(); document.getElementById('includeDialog').showModal(); });
+    document.getElementById('btnAddInclude').addEventListener('click', () => {
+      const name = document.getElementById('incName').value.trim();
+      if (!name) return;
+      includes[name] = document.getElementById('incBody').value;
+      saveIncludes(); renderIncludeList(); update();
+    });
+
+    editor.value = localStorage.getItem('nacode_studio_draft') || TEMPLATES.protokoll;
+    update();
+  </script>
+</body>
+</html>

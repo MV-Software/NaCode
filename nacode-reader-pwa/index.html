@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#14171A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <title>NACODE Reader — NAGON</title>
+  <script src="./nacode-core.js"></script>
+  <style>
+    :root {
+      --bg: #F8F7F4;
+      --surface: #EFECE6;
+      --elevated: #FFFFFF;
+      --text: #1A1D21;
+      --muted: #4A515B;
+      --border: #D5D2CA;
+      --strong: #1A1D21;
+      --primary: #2A7B76;
+      --signal: #D95D39;
+      --scale: 1rem;
+    }
+    [data-theme="dark"] {
+      --bg: #14171A;
+      --surface: #1D2126;
+      --elevated: #23282E;
+      --text: #F0EFEA;
+      --muted: #9BA3AE;
+      --border: #2E343C;
+      --strong: #F0EFEA;
+      --primary: #3A9E98;
+      --signal: #E06D4B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      min-height: 100dvh;
+      padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--bg); border-bottom: 1px solid var(--strong);
+      padding: 0.7rem 0.95rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+    }
+    .brand { font-family: ui-monospace, monospace; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; display: flex; align-items: center; gap: 0.45rem; }
+    .dot { width: 8px; height: 8px; background: var(--primary); display: inline-block; }
+    .actions { display: flex; gap: 0.35rem; }
+    .btn {
+      font-family: ui-monospace, monospace; font-size: 0.72rem;
+      padding: 0.4rem 0.6rem; border: 1px solid var(--strong);
+      background: transparent; color: var(--text); cursor: pointer; min-height: 36px;
+    }
+    .btn:hover, .btn.is-active { background: var(--primary); border-color: var(--primary); color: #FFF; }
+    .btn-solid { background: var(--text); color: var(--bg); }
+    .progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 200; }
+    .progress-fill { height: 100%; width: 0%; background: var(--primary); }
+    .container { max-width: 740px; margin: 0 auto; padding: 1.35rem 1.15rem 3rem; }
+    .meta-bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.7rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); font-family: ui-monospace, monospace; font-size: 0.74rem; color: var(--muted); }
+    .lint-box { display: none; margin-bottom: 1.25rem; padding: 0.8rem 1rem; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--signal); font-family: ui-monospace, monospace; font-size: 0.76rem; }
+    .chk-bar { display: none; margin-bottom: 1.35rem; padding: 0.65rem 0.85rem; background: var(--surface); border: 1px solid var(--border); font-family: ui-monospace, monospace; font-size: 0.75rem; }
+    .chk-track { height: 6px; background: var(--bg); border: 1px solid var(--border); margin-top: 0.4rem; }
+    .chk-fill { height: 100%; width: 0%; background: var(--primary); }
+    .body { font-size: var(--scale); }
+    .body h1 { font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.18; letter-spacing: -0.025em; margin-bottom: 0.85rem; scroll-margin-top: 4.5rem; }
+    .body .lead { font-size: 1.1em; color: var(--text); padding-bottom: 1.2rem; margin-bottom: 1.7rem; border-bottom: 1px solid var(--strong); }
+    .body h2 { position: relative; font-size: 1.32em; margin: 2.3rem 0 0.75rem; padding-top: 1.1rem; border-top: 1px solid var(--border); scroll-margin-top: 4.5rem; }
+    .body h2::before { content: ""; position: absolute; top: -1px; left: 0; width: 2.25rem; height: 2px; background: var(--primary); }
+    .body p { margin-bottom: 1.15rem; color: var(--muted); }
+    .body a { color: var(--primary); }
+    .body ul, .body ol { margin-bottom: 1.35rem; padding-left: 1.35rem; }
+    .body li { margin-bottom: 0.45rem; }
+    .nacode-checklist { list-style: none !important; padding-left: 0 !important; border-top: 1px solid var(--border); }
+    .nacode-checklist li { margin: 0 !important; border-bottom: 1px solid var(--border); }
+    .nacode-checklist label { display: flex; gap: 0.85rem; padding: 0.8rem 0.3rem; cursor: pointer; min-height: 46px; }
+    .nacode-checklist input { width: 22px; height: 22px; accent-color: var(--primary); }
+    .nacode-checklist li.is-done span { text-decoration: line-through; color: var(--muted); }
+    .nacode-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin: 1.1rem 0 1.6rem; }
+    .nacode-action { font-family: ui-monospace, monospace; font-size: 0.84rem; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 0.5rem 0.85rem; }
+    .nacode-action::after { content: " ->"; color: var(--primary); }
+    .note, .warn { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--primary); padding: 0.95rem 1.1rem; margin: 1.35rem 0; }
+    .warn { border-left-color: var(--signal); }
+    .table-wrap { overflow-x: auto; margin: 1.5rem 0; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+    th { font-family: ui-monospace, monospace; font-size: 0.76rem; text-transform: uppercase; background: var(--surface); padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--strong); text-align: left; }
+    td { padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--border); }
+    pre { background: var(--surface); border: 1px solid var(--border); padding: 0.95rem 1rem; margin: 1.25rem 0 1.6rem; overflow-x: auto; font-family: ui-monospace, monospace; font-size: 0.84rem; }
+    code { font-family: ui-monospace, monospace; background: var(--surface); border: 1px solid var(--border); padding: 0.1rem 0.3rem; font-size: 0.86em; }
+    pre code { background: none; border: 0; padding: 0; }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .slide-card { border: 1px solid var(--strong); background: var(--elevated); padding: 1.5rem; min-height: 55vh; display: flex; flex-direction: column; justify-content: space-between; }
+    .slide-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); font-family: ui-monospace, monospace; font-size: 0.8rem; }
+    .dock {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 120;
+      background: var(--bg); border-top: 1px solid var(--strong);
+      padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+      display: flex; gap: 0.35rem;
+    }
+    .dock-btn { flex: 1; min-height: 40px; font-family: ui-monospace, monospace; font-size: 0.72rem; background: transparent; border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+    .dock-btn.is-active { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 700; }
+    dialog { margin: auto; width: min(94vw, 520px); max-height: 85vh; background: var(--elevated); color: var(--text); border: 1px solid var(--strong); padding: 0; }
+    dialog::backdrop { background: rgba(20, 23, 26, 0.72); }
+    .modal-head { padding: 0.8rem 1rem; background: var(--surface); border-bottom: 1px solid var(--strong); display: flex; justify-content: space-between; align-items: center; font-family: ui-monospace, monospace; font-size: 0.8rem; font-weight: 700; }
+    .modal-body { padding: 1rem; overflow-y: auto; max-height: calc(85vh - 3.2rem); }
+    .toc-list, .lib-list { list-style: none; }
+    .toc-list li, .lib-list li { border-bottom: 1px solid var(--border); padding: 0.65rem 0; }
+    .toc-list a { font-family: ui-monospace, monospace; font-size: 0.82rem; color: var(--text); text-decoration: none; display: block; }
+    .toc-list a.is-current { color: var(--primary); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+  <header class="header">
+    <div class="brand"><span class="dot"></span>NACODE READER</div>
+    <div class="actions">
+      <button class="btn" id="btnFontDown">A-</button>
+      <button class="btn" id="btnFontUp">A+</button>
+      <button class="btn" id="btnFs">Vollbild</button>
+      <button class="btn" id="btnTheme">Theme</button>
+      <button class="btn btn-solid" id="btnOpen">Öffnen</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="meta-bar">
+      <span id="metaAuthor">NAGON</span>
+      <span id="readTime">1 Min.</span>
+    </div>
+    <div class="lint-box" id="lintBox"></div>
+    <div class="chk-bar" id="chkBar">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span id="chkText">0 von 0 erledigt</span>
+        <button class="btn" id="btnResetChk" style="min-height:26px;padding:0.15rem 0.45rem;">Zurücksetzen</button>
+      </div>
+      <div class="chk-track"><div class="chk-fill" id="chkFill"></div></div>
+    </div>
+    <article class="body" id="output"></article>
+  </main>
+
+  <nav class="dock">
+    <button class="dock-btn is-active" data-view="read">Lesen</button>
+    <button class="dock-btn" data-view="slides">Folien</button>
+    <button class="dock-btn" id="btnToc">Kapitel</button>
+    <button class="dock-btn" id="btnWake">Wach: Aus</button>
+  </nav>
+
+  <dialog id="libDialog">
+    <div class="modal-head"><span>BIBLIOTHEK &amp; IMPORT</span><button class="btn" onclick="document.getElementById('libDialog').close()">Schließen</button></div>
+    <div class="modal-body">
+      <input type="file" id="fileInput" accept=".nacode,.txt" style="display:none;">
+      <button class="btn btn-solid" style="width:100%;margin-bottom:0.75rem;" onclick="document.getElementById('fileInput').click()">+ Lokale .nacode-Datei öffnen</button>
+      <div style="display:flex;gap:0.4rem;margin-bottom:1rem;">
+        <input type="url" id="urlInput" placeholder="https://.../datei.nacode" style="flex:1;padding:0.5rem;font-family:monospace;border:1px solid var(--strong);background:var(--bg);color:var(--text);">
+        <button class="btn" id="btnLoadUrl">Laden</button>
+      </div>
+      <ul class="lib-list" id="libList"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="tocDialog">
+    <div class="modal-head"><span>KAPITEL</span><button class="btn" onclick="document.getElementById('tocDialog').close()">Schließen</button></div>
+    <div class="modal-body"><ul class="toc-list" id="tocList"></ul></div>
+  </dialog>
+
+  <script>
+    const { parseNacode, escapeHtml } = window.NacodeCore;
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+    function hashContent(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16);
+    }
+
+    const DEFAULT_DOC = `meta
+  Title: Wochenend-Packliste
+  Author: Marco Voigt
+  Version: v1.4.0
+end
+
+var ziel = Kroatien
+head Reise-Checkliste: {{ziel}}
+lead Kompakte Offline-Packliste — direkt auf dem Smartphone abhakbar.
+
+sub Unterlagen -> unterlagen
+checked Ausweis eingepackt
+check Tickets offline gespeichert
+
+sub Technik -> technik
+check Smartphone + Ladekabel
+check Powerbank geladen`;
+
+    let view = 'read', slide = 0, activeId = 'default';
+    let lib = JSON.parse(localStorage.getItem('nacode_reader_lib') || 'null') || {
+      default: { id: 'default', title: 'Wochenend-Packliste', source: DEFAULT_DOC }
+    };
+    const saveLib = () => localStorage.setItem('nacode_reader_lib', JSON.stringify(lib));
+
+    function updateCheckBar() {
+      const boxes = document.querySelectorAll('#output .nacode-checklist input');
+      const bar = document.getElementById('chkBar');
+      if (!boxes.length) { bar.style.display = 'none'; return; }
+      const done = Array.from(boxes).filter(b => b.checked).length;
+      const pct = Math.round((done / boxes.length) * 100);
+      bar.style.display = 'block';
+      document.getElementById('chkText').textContent = `${done} von ${boxes.length} erledigt (${pct} %)`;
+      document.getElementById('chkFill').style.width = pct + '%';
+    }
+
+    function renderBlocks(blocks, source) {
+      const key = 'nacode_chk_' + hashContent(source);
+      const saved = JSON.parse(localStorage.getItem(key) || '{}');
+      let idx = 0;
+      return blocks.map(el => {
+        if (el.type === 'paragraph') return `<p>${el.text}</p>`;
+        if (el.type === 'lead') return `<p class="lead">${el.text}</p>`;
+        if (el.type === 'head') return `<h1 id="${el.id}">${el.text}</h1>`;
+        if (el.type === 'sub') return `<h2 id="${el.id}">${el.text}</h2>`;
+        if (el.type === 'action_group') return `<div class="nacode-actions">${el.items.map(a => `<a class="nacode-action" href="${a.url}">${a.label}</a>`).join('')}</div>`;
+        if (el.type === 'list') { const t = el.ordered ? 'ol' : 'ul'; return `<${t}>${el.items.map(i => `<li>${i}</li>`).join('')}</${t}>`; }
+        if (el.type === 'checklist') {
+          return `<ul class="nacode-checklist">${el.items.map(c => {
+            const i = idx++;
+            const on = Object.prototype.hasOwnProperty.call(saved, i) ? saved[i] : c.checked;
+            return `<li class="${on ? 'is-done' : ''}"><label><input type="checkbox" data-i="${i}" ${on ? 'checked' : ''}><span>${c.text}</span></label></li>`;
+          }).join('')}</ul>`;
+        }
+        if (el.type === 'note' || el.type === 'warn') return `<div class="${el.type}">${el.text}</div>`;
+        if (el.type === 'divider' || el.type === 'slide_break') return '<hr>';
+        if (el.type === 'code_block') return `<pre><code>${escapeHtml(el.code)}</code></pre>`;
+        if (el.type === 'table') return `<div class="table-wrap"><table><thead><tr>${el.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${el.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        if (el.type === 'image') return `<figure><img src="${el.url}" alt="${el.alt || ''}"></figure>`;
+        return '';
+      }).join('\n');
+    }
+
+    function render() {
+      const entry = lib[activeId] || Object.values(lib)[0];
+      activeId = entry.id;
+      const { document: doc, errors } = parseNacode(entry.source);
+      const lintBox = document.getElementById('lintBox');
+      if (errors.length) {
+        lintBox.style.display = 'block';
+        lintBox.innerHTML = errors.map(e => `<div>Zeile ${e.line_num}: ${escapeHtml(e.message)}</div>`).join('');
+      } else {
+        lintBox.style.display = 'none';
+      }
+
+      document.getElementById('metaAuthor').textContent = doc.metadata.author || 'NAGON';
+      document.getElementById('readTime').textContent = `${Math.max(1, Math.round(entry.source.split(/\s+/).length / 180))} Min.`;
+
+      const headings = doc.content.filter(c => c.type === 'head' || c.type === 'sub');
+      document.getElementById('tocList').innerHTML = headings.map(h => `<li><a href="#${h.id}" data-id="${h.id}" onclick="document.getElementById('tocDialog').close()">${h.text.replace(/<[^>]+>/g, '')}</a></li>`).join('');
+
+      const out = document.getElementById('output');
+      if (view === 'slides') {
+        const slides = []; let buf = [];
+        for (const el of doc.content) {
+          if ((el.type === 'sub' || el.type === 'slide_break') && buf.length) { slides.push(buf); buf = el.type === 'slide_break' ? [] : [el]; }
+          else if (el.type !== 'slide_break') buf.push(el);
+        }
+        if (buf.length) slides.push(buf);
+        if (!slides.length) slides.push([]);
+        slide = Math.max(0, Math.min(slide, slides.length - 1));
+        out.innerHTML = `<div class="slide-card" id="slideCard"><div>${renderBlocks(slides[slide], entry.source)}</div><div class="slide-nav"><button class="btn" id="prevS" ${slide === 0 ? 'disabled' : ''}>&larr; Zurück</button><span>Folie ${slide + 1} / ${slides.length}</span><button class="btn" id="nextS" ${slide >= slides.length - 1 ? 'disabled' : ''}>Weiter &rarr;</button></div></div>`;
+        document.getElementById('prevS')?.addEventListener('click', () => { slide--; render(); });
+        document.getElementById('nextS')?.addEventListener('click', () => { slide++; render(); });
+        let sx = 0;
+        const card = document.getElementById('slideCard');
+        card?.addEventListener('touchstart', e => { sx = e.changedTouches[0].screenX; }, { passive: true });
+        card?.addEventListener('touchend', e => {
+          const dx = e.changedTouches[0].screenX - sx;
+          if (dx < -50 && slide < slides.length - 1) { slide++; render(); }
+          if (dx > 50 && slide > 0) { slide--; render(); }
+        }, { passive: true });
+      } else {
+        out.innerHTML = renderBlocks(doc.content, entry.source);
+      }
+
+      const key = 'nacode_chk_' + hashContent(entry.source);
+      out.querySelectorAll('.nacode-checklist input').forEach(cb => {
+        cb.addEventListener('change', () => {
+          cb.closest('li').classList.toggle('is-done', cb.checked);
+          const s = JSON.parse(localStorage.getItem(key) || '{}');
+          s[cb.dataset.i] = cb.checked;
+          localStorage.setItem(key, JSON.stringify(s));
+          updateCheckBar();
+        });
+      });
+      document.getElementById('btnResetChk').onclick = () => { localStorage.removeItem(key); render(); };
+      updateCheckBar();
+    }
+
+    const theme = localStorage.getItem('nacode_reader_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
+    document.getElementById('btnTheme').onclick = () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('nacode_reader_theme', next);
+    };
+
+    let scale = parseFloat(localStorage.getItem('nacode_reader_scale') || '1');
+    const setScale = () => { document.documentElement.style.setProperty('--scale', scale.toFixed(2) + 'rem'); localStorage.setItem('nacode_reader_scale', scale.toFixed(2)); };
+    setScale();
+    document.getElementById('btnFontUp').onclick = () => { scale = Math.min(1.4, scale + 0.08); setScale(); };
+    document.getElementById('btnFontDown').onclick = () => { scale = Math.max(0.85, scale - 0.08); setScale(); };
+
+    document.getElementById('btnFs').onclick = async () => {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.().catch(() => {});
+      else await document.exitFullscreen?.().catch(() => {});
+    };
+
+    let wake = null;
+    document.getElementById('btnWake').onclick = async (e) => {
+      if (!('wakeLock' in navigator)) return;
+      if (wake) { await wake.release(); wake = null; e.target.textContent = 'Wach: Aus'; e.target.classList.remove('is-active'); }
+      else { try { wake = await navigator.wakeLock.request('screen'); e.target.textContent = 'Wach: Ein'; e.target.classList.add('is-active'); } catch {} }
+    };
+
+    document.querySelectorAll('.dock-btn[data-view]').forEach(b => b.onclick = () => {
+      document.querySelectorAll('.dock-btn[data-view]').forEach(x => x.classList.remove('is-active'));
+      b.classList.add('is-active'); view = b.dataset.view; render();
+    });
+
+    document.getElementById('btnToc').onclick = () => {
+      const hs = Array.from(document.querySelectorAll('#output h1[id], #output h2[id]'));
+      let cur = hs[0]?.id || '';
+      for (const h of hs) if (h.getBoundingClientRect().top <= 120) cur = h.id;
+      document.querySelectorAll('#tocList a').forEach(a => a.classList.toggle('is-current', a.dataset.id === cur));
+      document.getElementById('tocDialog').showModal();
+    };
+
+    function importDoc(name, source) {
+      const doc = parseNacode(source).document;
+      const id = 'd-' + Date.now();
+      lib[id] = { id, title: doc.metadata.title !== 'NAGON Dokument' ? doc.metadata.title : name, source };
+      saveLib(); activeId = id; slide = 0;
+      document.getElementById('libDialog').close(); render();
+    }
+
+    document.getElementById('btnOpen').onclick = () => {
+      document.getElementById('libList').innerHTML = Object.values(lib).map(i => `<li style="display:flex;justify-content:space-between;align-items:center;"><span style="cursor:pointer;font-weight:600;" onclick="activeId='${i.id}';document.getElementById('libDialog').close();render();">${escapeHtml(i.title)}</span>${i.id !== 'default' ? `<button class="btn" onclick="delete lib['${i.id}'];saveLib();document.getElementById('btnOpen').click();">Löschen</button>` : ''}</li>`).join('');
+      document.getElementById('libDialog').showModal();
+    };
+    document.getElementById('fileInput').onchange = async (e) => { const f = e.target.files?.[0]; if (f) importDoc(f.name, await f.text()); };
+    document.getElementById('btnLoadUrl').onclick = async () => {
+      const u = document.getElementById('urlInput').value.trim();
+      if (u) { const r = await fetch(u); if (r.ok) importDoc(u.split('/').pop(), await r.text()); }
+    };
+
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      document.getElementById('progressFill').style.width = (h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0) + '%';
+    }, { passive: true });
+
+    render();
+  </script>
+</body>
+</html>

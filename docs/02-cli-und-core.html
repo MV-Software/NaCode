@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dokumentation von nacode.py, nacode-core.js und der Test-Suite test_nacode.py.">
+  <title>NACODE CLI &amp; JavaScript-Kern</title>
+  <style>
+    :root {
+        --bg: #F8F7F4;
+        --surface: #EFECE6;
+        --text: #1A1D21;
+        --text-muted: #4A515B;
+        --border: #D5D2CA;
+        --primary: #2A7B76;
+        --signal: #D95D39;
+    }
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #14171A;
+            --surface: #1D2126;
+            --text: #F0EFEA;
+            --text-muted: #9BA3AE;
+            --border: #2E343C;
+            --primary: #3A9E98;
+            --signal: #E06D4B;
+        }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.7;
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 2.5rem 1.25rem;
+    }
+    header {
+        border-bottom: 1px solid var(--text);
+        padding-bottom: 1.25rem;
+        margin-bottom: 2.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+    }
+    .brand-group { display: flex; align-items: baseline; gap: 0.75rem; }
+    .site-title {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.95rem; font-weight: 700; letter-spacing: 0.04em;
+        text-transform: uppercase; color: var(--text);
+    }
+    .site-version {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.75rem; color: var(--primary); border: 1px solid var(--border);
+        background: var(--surface); padding: 0.1rem 0.4rem;
+    }
+    nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+    nav a {
+        color: var(--text-muted); text-decoration: none; font-size: 0.92rem;
+        border-bottom: 1px solid transparent;
+    }
+    nav a:hover { color: var(--primary); border-bottom-color: var(--primary); }
+    h1 {
+        font-size: 2.15rem; line-height: 1.18; letter-spacing: -0.025em;
+        margin: 0 0 1rem 0; scroll-margin-top: 2rem;
+    }
+    h1 + h2 {
+        margin-top: 0.35rem; margin-bottom: 1.5rem; padding-top: 0; border-top: none;
+        font-size: 1.2rem; font-weight: 400; color: var(--text-muted);
+    }
+    h1 + h2::before { display: none; }
+    .lead {
+        font-size: 1.14rem; line-height: 1.65; color: var(--text); max-width: 62ch;
+        padding-bottom: 1.5rem; margin: 0 0 2rem 0; border-bottom: 1px solid var(--text);
+    }
+    h2 {
+        position: relative; font-size: 1.35rem; line-height: 1.3;
+        margin: 2.75rem 0 0.85rem 0; padding-top: 1.25rem;
+        border-top: 1px solid var(--border); scroll-margin-top: 2rem;
+    }
+    h2::before {
+        content: ""; position: absolute; top: -1px; left: 0;
+        width: 2.5rem; height: 2px; background: var(--primary);
+    }
+    p { margin: 0 0 1.25rem 0; max-width: 65ch; color: var(--text-muted); }
+    .nacode-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin: 1.15rem 0 1.75rem 0; }
+    .nacode-action {
+        display: inline-flex; align-items: center; gap: 0.45rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.84rem; text-decoration: none; color: var(--text);
+        background: var(--surface); border: 1px solid var(--border); padding: 0.45rem 0.85rem;
+    }
+    .nacode-action::after { content: "->"; color: var(--primary); }
+    .nacode-action:hover { border-color: var(--primary); color: var(--primary); }
+    ul, ol { margin: 0 0 1.5rem 0; padding-left: 1.35rem; }
+    li { margin-bottom: 0.45rem; }
+    ul li::marker { color: var(--primary); }
+    ol li::marker {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.88em; color: var(--primary);
+    }
+    .nacode-checklist {
+        list-style: none; padding-left: 0; margin: 0 0 1.5rem 0;
+        border-top: 1px solid var(--border);
+    }
+    .nacode-checklist li {
+        display: flex; align-items: flex-start; gap: 0.65rem;
+        padding: 0.55rem 0; margin: 0; border-bottom: 1px solid var(--border);
+    }
+    .nacode-checklist input[type="checkbox"] {
+        margin-top: 0.3rem; accent-color: var(--primary); width: 1rem; height: 1rem;
+    }
+    .nacode-checklist li.is-done span {
+        text-decoration: line-through; color: var(--text-muted);
+    }
+    .note, .warn {
+        background: var(--surface); border: 1px solid var(--border);
+        border-left: 3px solid var(--primary); padding: 0.95rem 1.2rem; margin: 1.5rem 0;
+    }
+    .warn { border-left-color: var(--signal); }
+    .table-wrap { width: 100%; overflow-x: auto; margin: 1.75rem 0; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; text-align: left; }
+    th {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em;
+        background: var(--surface); color: var(--text); padding: 0.7rem 0.9rem;
+        border-bottom: 1px solid var(--text);
+    }
+    td { padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    pre {
+        background: var(--surface); border: 1px solid var(--border);
+        padding: 1rem 1.15rem; margin: 1.25rem 0 1.75rem 0; overflow-x: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.86rem; line-height: 1.5;
+    }
+    pre[data-lang]::before {
+        content: attr(data-lang); display: block; font-size: 0.72rem;
+        text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);
+        border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; margin-bottom: 0.75rem;
+    }
+    code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        background: var(--surface); border: 1px solid var(--border);
+        padding: 0.1rem 0.35rem; font-size: 0.88em;
+    }
+    pre code { background: none; border: none; padding: 0; font-size: inherit; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 2.25rem 0; }
+    figure { margin: 1.5rem 0; border: 1px solid var(--border); background: var(--surface); }
+    figure img { display: block; width: 100%; height: auto; }
+    figcaption {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.82rem; color: var(--text-muted); padding: 0.6rem 0.9rem;
+        border-top: 1px solid var(--border);
+    }
+    a { color: var(--primary); text-underline-offset: 3px; }
+    footer {
+        margin-top: 4rem; padding-top: 1.25rem; border-top: 1px solid var(--border);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.78rem; color: var(--text-muted);
+        display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+    }
+    @media print {
+        :root { --bg: #FFF !important; --surface: #EFECE6 !important; --text: #1A1D21 !important; --text-muted: #4A515B !important; --border: #D5D2CA !important; --primary: #2A7B76 !important; }
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        @page { size: A4; margin: 18mm 16mm; }
+        body { max-width: none; padding: 0; }
+        h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+        pre, table, figure, .note, .warn, .nacode-checklist { break-inside: avoid; page-break-inside: avoid; }
+    }
+    </style>
+</head>
+<body>
+  <header>
+    <div class="brand-group">
+      <div class="site-title">NACODE CLI &amp; JavaScript-Kern</div>
+      <span class="site-version">v1.4.0</span>
+    </div>
+    <nav>
+      <a href="#cli">CLI-Werkzeug</a>
+      <a href="#core">JavaScript-Kern</a>
+      <a href="#tests">Test-Suite</a>
+    </nav>
+  </header>
+  <main>
+    <h1 id="cli-compiler-javascript-kern">CLI-Compiler &amp; JavaScript-Kern</h1>
+    <p class="lead">Ein gemeinsamer Sprachstandard für Kommandozeile, Server und Browser — ohne externe Abhängigkeiten.</p>
+    <h2 id="cli">1. Kommandozeilen-Werkzeug (nacode.py)</h2>
+    <p>Die Datei <code>nacode.py</code> benötigt ausschließlich Python 3.10+ aus der Standardbibliothek.</p>
+    <pre data-lang="bash"><code>  # Einzelne Datei nach HTML kompilieren
+  python3 nacode.py build dokument.nacode
+
+  # Verzeichnis rekursiv kompilieren inkl. index.html &amp; Manifest
+  python3 nacode.py build src/ -o dist/ --index --favicon /icon.svg
+
+  # Live-Überwachung bei Dateiänderungen
+  python3 nacode.py watch src/ -o dist/ --index
+
+  # Nur Syntax- und Linter-Prüfung ausführen
+  python3 nacode.py check src/</code></pre>
+    <h2 id="core">2. Harmonisierter JS-Kern (nacode-core.js)</h2>
+    <p><code>nacode-core.js</code> bildet den Parser und Linter von <code>nacode.py</code> 1:1 im Browser und unter Node.js ab. Er stellt <code>parseNacode</code>, <code>parseInlineElements</code>, <code>slugify</code> und <code>escapeHtml</code> bereit.</p>
+    <pre data-lang="javascript"><code>  const { document, errors } = window.NacodeCore.parseNacode(quelltext, {
+    filePath: &#x27;seite.nacode&#x27;,
+    resolveInclude: (name) =&gt; partials[name] || null
+  });</code></pre>
+    <h2 id="tests">3. Automatisierte Test-Suite (test_nacode.py)</h2>
+    <p>Mit <code>python3 test_nacode.py</code> werden 46 Testfälle gegen die Python-Referenz und (sofern Node.js vorhanden ist) direkt gegen <code>nacode-core.js</code> geprüft.</p>
+  </main>
+  <footer>
+    <span>Generiert mit NACODE</span>
+    <span>Marco Voigt — NAGON / MV-Software</span>
+  </footer>
+</body>
+</html>
